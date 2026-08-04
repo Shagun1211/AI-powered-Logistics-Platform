@@ -59,66 +59,70 @@ Blockchain Escrow (Proof of Concept)
 
 🏗️ System Architecture
 
-                Flutter Mobile App
-          (Customer + Driver Interface)
-                     │
-     REST APIs + WebSocket Communication
-                     │
-────────────────────────────────────────────
+ '           ## 🏗️ System Architecture
 
- Core Service
- Authentication
- Booking Management
- JWT Authentication
+'
+                        Flutter Mobile App
+                  (Customer + Driver Interface)
+                             │
+               REST APIs + WebSocket Communication
+                             │
+ ┌───────────────────────────┼────────────────────────────┐
+ │                           │                            │
+ ▼                           ▼                            ▼
 
- Payment Service
- Razorpay Integration
- Driver Earnings
- Invoice Generation
+┌─────────────────┐   ┌─────────────────┐    ┌────────────────────┐
+│  Core Service   │   │ Payment Service │    │ AI Assistant Service│
+├─────────────────┤   ├─────────────────┤    ├────────────────────┤
+│ Authentication  │   │ Razorpay        │    │ Groq LLM           │
+│ Booking Mgmt    │   │ Driver Earnings │    │ Booking Agent      │
+│ JWT Security    │   │ Invoice PDF     │    │ Vehicle Recommender│
+└─────────────────┘   └─────────────────┘    └────────────────────┘
+             │                    │                      │
+             └──────────────┬─────┴──────────────────────┘
+                            │
+                            ▼
+                 ┌────────────────────┐
+                 │ Tracking Service   │
+                 ├────────────────────┤
+                 │ Live GPS           │
+                 │ ETA Prediction     │
+                 │ Socket.io          │
+                 └────────────────────┘
+                            │
+                            ▼
+                     MongoDB Databases
+```
 
- AI Assistant Service
- Groq LLM
- Booking Agent
- Vehicle Recommendation
 
- Tracking Service
- Live GPS
- ETA Prediction
- Socket.io
+# 🧠 AI Workflow
 
-────────────────────────────────────────────
+## 🧠 AI Workflow
 
-MongoDB Databases
-
-
-
-🧠 AI Workflow
-
+```text
 User Message
-
-↓
-
-Groq LLM
-
-↓
-
-Extract Booking Information
-
-↓
-
+      │
+      ▼
+ Groq LLM
+      │
+      ▼
+Extract Booking Details
+      │
+      ▼
 Vehicle Recommendation
-
-↓
-
+      │
+      ▼
 Fare Estimation
-
-↓
-
+      │
+      ▼
 Booking Creation
-
-↓
-
+      │
+      ▼
 Confirmation Response
+```
+
+
+
 
 
 🛠️ Tech Stack
