@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-003a8d68603086caf4017f87f65fc1df79f1358a",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.4.5"
+  },
+  "userSourceNameMap": {
+    "contracts/Escrow.sol": "project/contracts/Escrow.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Escrow.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\ncontract Escrow {\r\n    \r\n    // ── State Variables ──\r\n    address public platform;\r\n    uint256 public platformFeePercent = 15;\r\n\r\n    // ── Booking Structure ──\r\n    struct Booking {\r\n        address payable user;\r\n        address payable driver;\r\n        uint256 amount;\r\n        bool isDelivered;\r\n        bool isCancelled;\r\n        bool isPaid;\r\n    }\r\n\r\n    // ── Storage ──\r\n    mapping(string => Booking) public bookings;\r\n\r\n    // ── Events ──\r\n    event PaymentLocked(string bookingId, address user, uint256 amount);\r\n    event PaymentReleased(string bookingId, address driver, uint256 amount);\r\n    event BookingCancelled(string bookingId, address user, uint256 refund);\r\n\r\n    // ── Constructor ──\r\n    constructor() {\r\n        platform = msg.sender;\r\n    }\r\n\r\n    // ── 1. Lock Payment ──\r\n    function lockPayment(\r\n        string memory bookingId,\r\n        address payable driver\r\n    ) external payable {\r\n        require(msg.value > 0, \"Amount must be greater than 0\");\r\n        require(bookings[bookingId].amount == 0, \"Booking already exists\");\r\n\r\n        bookings[bookingId] = Booking({\r\n            user: payable(msg.sender),\r\n            driver: driver,\r\n            amount: msg.value,\r\n            isDelivered: false,\r\n            isCancelled: false,\r\n            isPaid: false\r\n        });\r\n\r\n        emit PaymentLocked(bookingId, msg.sender, msg.value);\r\n    }\r\n\r\n    // ── 2. Confirm Delivery & Release Payment ──\r\n    function confirmDelivery(string memory bookingId) external {\r\n        Booking storage booking = bookings[bookingId];\r\n\r\n        require(msg.sender == booking.user, \"Only user can confirm delivery\");\r\n        require(!booking.isDelivered, \"Already delivered\");\r\n        require(!booking.isCancelled, \"Booking cancelled\");\r\n\r\n        booking.isDelivered = true;\r\n        booking.isPaid = true;\r\n\r\n        // Calculate fees\r\n        uint256 platformFee = (booking.amount * platformFeePercent) / 100;\r\n        uint256 driverAmount = booking.amount - platformFee;\r\n\r\n        // Transfer to driver\r\n        booking.driver.transfer(driverAmount);\r\n\r\n        // Transfer platform fee\r\n        payable(platform).transfer(platformFee);\r\n\r\n        emit PaymentReleased(bookingId, booking.driver, driverAmount);\r\n    }\r\n\r\n    // ── 3. Cancel Booking & Refund ──\r\n    function cancelBooking(string memory bookingId) external {\r\n        Booking storage booking = bookings[bookingId];\r\n\r\n        require(msg.sender == booking.user, \"Only user can cancel\");\r\n        require(!booking.isDelivered, \"Already delivered\");\r\n        require(!booking.isCancelled, \"Already cancelled\");\r\n\r\n        booking.isCancelled = true;\r\n\r\n        // Refund user\r\n        booking.user.transfer(booking.amount);\r\n\r\n        emit BookingCancelled(bookingId, booking.user, booking.amount);\r\n    }\r\n\r\n    // ── 4. Get Booking Details ──\r\n    function getBooking(string memory bookingId) external view returns (\r\n        address user,\r\n        address driver,\r\n        uint256 amount,\r\n        bool isDelivered,\r\n        bool isCancelled,\r\n        bool isPaid\r\n    ) {\r\n        Booking storage b = bookings[bookingId];\r\n        return (\r\n            b.user,\r\n            b.driver,\r\n            b.amount,\r\n            b.isDelivered,\r\n            b.isCancelled,\r\n            b.isPaid\r\n        );\r\n    }\r\n}"
+      }
+    }
+  }
+}

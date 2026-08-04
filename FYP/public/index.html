@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Real-time vehicle tracking with live ETA predictions, route deviation alerts, and GPS signal monitoring.">
+    <title>Live Tracking — Phase 4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="map-stage" aria-label="Route map">
+        <div id="map"></div>
+        <div id="mapNotice" class="map-notice" hidden></div>
+
+        <div id="signalLostOverlay" class="signal-lost-overlay" hidden>
+          <div class="signal-lost-content">
+            <div class="signal-lost-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="1" y1="1" x2="23" y2="23"/>
+                <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/>
+                <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/>
+                <path d="M10.71 5.05A16 16 0 0 1 22.56 9"/>
+                <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                <line x1="12" y1="20" x2="12.01" y2="20"/>
+              </svg>
+            </div>
+            <p class="signal-lost-title">Signal Lost</p>
+            <p class="signal-lost-detail" id="signalLostDetail">Waiting for GPS data…</p>
+          </div>
+        </div>
+
+        <!-- Auto-pan toggle -->
+        <button id="autoPanToggle" class="auto-pan-btn" title="Toggle auto-pan" aria-label="Toggle auto-pan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+          </svg>
+        </button>
+      </section>
+
+      <aside class="status-panel" aria-label="Live telemetry">
+        <header class="panel-header">
+          <div class="panel-header-top">
+            <div>
+              <p>Phase 4</p>
+              <h1>Live Tracking</h1>
+            </div>
+            <div class="signal-quality" id="signalQuality" title="GPS signal quality">
+              <span class="signal-dot" data-level="1"></span>
+              <span class="signal-dot" data-level="2"></span>
+              <span class="signal-dot" data-level="3"></span>
+              <span class="signal-dot" data-level="4"></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- ETA Card -->
+        <section class="eta-card" aria-label="Estimated arrival">
+          <div class="eta-header">
+            <span>ETA</span>
+            <span class="eta-confidence" id="etaConfidence" title="Prediction confidence">—</span>
+          </div>
+          <div class="eta-body">
+            <div class="eta-countdown" id="etaCountdown">--:--</div>
+            <div class="eta-arrival">
+              <span>Arrives at</span>
+              <strong id="etaArrivalTime">—</strong>
+            </div>
+          </div>
+          <div class="eta-detail">
+            <div>
+              <span>Remaining</span>
+              <strong id="etaDistance">—</strong>
+            </div>
+            <div>
+              <span>Avg Speed</span>
+              <strong id="etaAvgSpeed">—</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="metric-grid" aria-label="Connection and route status">
+          <div class="metric">
+            <span>Socket</span>
+            <strong id="socketStatus">Connecting</strong>
+          </div>
+          <div class="metric">
+            <span>Route</span>
+            <strong id="routeStatus">Pending</strong>
+          </div>
+          <div class="metric">
+            <span>Speed</span>
+            <strong id="speed">-</strong>
+          </div>
+          <div class="metric">
+            <span>Last Update</span>
+            <strong id="lastUpdate">-</strong>
+          </div>
+          <div class="metric">
+            <span>Deviation</span>
+            <strong id="deviationStatus">-</strong>
+          </div>
+        </section>
+
+        <section class="route-summary" aria-label="Route details">
+          <div>
+            <span>Origin</span>
+            <strong id="originLabel">-</strong>
+          </div>
+          <div>
+            <span>Destination</span>
+            <strong id="destinationLabel">-</strong>
+          </div>
+          <div>
+            <span>Directions</span>
+            <strong id="directionsSummary">-</strong>
+          </div>
+        </section>
+
+        <section class="vehicle-readout" aria-label="Vehicle coordinates">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span id="vehicleId">DEMO-VEHICLE-01</span>
+            <span style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Address</span>
+          </div>
+          <strong id="coordinates">Waiting for signal</strong>
+          <strong id="addressText" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-top: 4px; display: block; line-height: 1.4; overflow-wrap: break-word;">Waiting for address…</strong>
+        </section>
+
+        <section class="notifications" aria-label="Notifications">
+          <div class="section-title">
+            <span>Alerts</span>
+            <strong id="notificationCount">0</strong>
+          </div>
+          <div id="notificationList" class="notification-list"></div>
+        </section>
+      </aside>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
